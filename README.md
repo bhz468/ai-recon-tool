@@ -9,28 +9,38 @@ Automated reconnaissance framework combining traditional scanning with AI-powere
 - **Shodan Enrichment** — passive intelligence from Shodan's database
 - **CVE Lookup** — automatic matching of service versions against NVD
 - **LLM Analysis** — local AI analysis via Ollama (Llama 3.2 3B)
-- **Risk Scoring** — CVSS-based severity grading (A–F)
+- **Risk Scoring** — CVSS-based severity grading (A-F)
 - **HTML & JSON Reports** — self-contained, shareable output
 
 ## Architecture
 
-src/recontool/
-├── cli.py # Click CLI entry point
-├── orchestrator.py # Pipeline coordinator
-├── scanners/
-│ ├── nmap_scan.py # Nmap port & service scanner
-│ ├── shodan_lookup.py # Shodan passive recon
-│ └── dns_enum.py # DNS enumeration
-├── analyzers/
-│ ├── cve_lookup.py # NVD API v2 CVE matching
-│ └── llm_analyzer.py # Ollama LLM analysis
-├── reporting/
-│ ├── html.py # HTML report generator
-│ └── json_report.py # JSON report generator
-└── utils/
-├── logging.py # Structured logging (structlog)
-└── scoring.py # Finding dataclass & risk scoring
-
+```text
+ai-recon-tool/
+├── src/recontool/
+│   ├── __init__.py
+│   ├── cli.py                  # Click CLI entry point
+│   ├── orchestrator.py         # Pipeline coordinator
+│   ├── scanners/
+│   │   ├── nmap_scan.py        # Nmap port & service scanner
+│   │   ├── shodan_lookup.py    # Shodan passive recon
+│   │   └── dns_enum.py         # DNS enumeration
+│   ├── analyzers/
+│   │   ├── cve_lookup.py       # NVD API v2 CVE matching
+│   │   └── llm_analyzer.py     # Ollama LLM analysis
+│   ├── reporting/
+│   │   ├── html.py             # HTML report generator
+│   │   └── json_report.py      # JSON report generator
+│   └── utils/
+│       ├── logging.py          # Structured logging (structlog)
+│       └── scoring.py          # Finding dataclass & risk scoring
+├── tests/
+│   ├── test_scoring.py
+│   └── test_dns.py
+├── .github/workflows/ci.yml    # CI/CD pipeline
+├── Dockerfile
+├── pyproject.toml
+└── README.md
+```
 
 ## Installation
 
