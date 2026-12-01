@@ -6,7 +6,7 @@ from recontool.analyzers.cve_lookup import lookup_cves
 from recontool.analyzers.llm_analyzer import analyze_with_llm
 from recontool.scanners.dns_enum import resolve_all
 from recontool.scanners.nmap_scan import scan_target
-from recontool.scanners.shodan_lookup import shodan_lookup
+from recontool.scanners.shodan_lookup import lookup_ip
 from recontool.utils.logging import get_logger
 from recontool.utils.scoring import Finding, compute_overall_risk
 
@@ -37,8 +37,14 @@ def run_recon(
 
     # 3 — Shodan enrichment
     if enable_shodan:
-        shodan_results = shodan_lookup(target)
-        report["modules"]["shodan"] = shodan_results
+        from recontool.scanners.shodan_lookup import resolve_target
+
+        resolved_ip = resolve_target(target)
+        if resolved_ip:
+            shodan_results = lookup_ip(resolved_ip)
+            report["modules"]["shodan"] = shodan_results
+        else:
+            log.warning("shodan_skip", reason="could not resolve target to public IP")
 
     # 4 — CVE lookup from Nmap results
     all_findings: list[Finding] = []

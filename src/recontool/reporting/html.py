@@ -70,10 +70,16 @@ def generate_html_report(report: dict, output_path: Path) -> None:
     dns_data = report.get("modules", {}).get("dns", {})
     if dns_data:
         dns_html = "<h2>DNS Enumeration</h2><ul>"
-        for key in ("forward", "reverse", "subdomains"):
-            items = dns_data.get(key, [])
-            if items:
-                dns_html += f"<li><strong>{key.title()}</strong>: {', '.join(_esc(str(i)) for i in items)}</li>"
+        fwd = dns_data.get("forward", "")
+        if fwd:
+            dns_html += f"<li><strong>Forward</strong>: {_esc(str(fwd))}</li>"
+        rev = dns_data.get("reverse", "")
+        if rev:
+            dns_html += f"<li><strong>Reverse</strong>: {_esc(str(rev))}</li>"
+        subs = dns_data.get("subdomains", [])
+        if subs:
+            sub_list = ", ".join(_esc(s["subdomain"]) if isinstance(s, dict) else _esc(str(s)) for s in subs)
+            dns_html += f"<li><strong>Subdomains ({len(subs)})</strong>: {sub_list}</li>"
         dns_html += "</ul>"
 
     html = f"""<!DOCTYPE html>
