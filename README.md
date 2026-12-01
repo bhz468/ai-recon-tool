@@ -1,78 +1,109 @@
-# AI-Powered Recon Tool
+# AI Recon Tool
 
-Automatise la reconnaissance réseau en pentest : scan Nmap, enrichissement Shodan (IP publiques), analyse par LLM local (Ollama) pour générer des pistes d'investigation.
+Automated reconnaissance framework combining traditional scanning with AI-powered analysis. Designed for penetration testers and security professionals who need fast, structured intel on a target.
 
-## Stack
-- Nmap (scan de ports et services)
-- Shodan API (enrichissement d'IP publiques : organisation, OS, vulnérabilités connues)
-- Ollama + Llama 3.2 3B (analyse IA en local, gratuit, sans clé API externe)
+## Features
 
-## Architecture du pipeline
+- **Nmap Service Scanning** — port discovery with version detection
+- **DNS Enumeration** — forward/reverse lookup + subdomain brute-force
+- **Shodan Enrichment** — passive intelligence from Shodan's database
+- **CVE Lookup** — automatic matching of service versions against NVD
+- **LLM Analysis** — local AI analysis via Ollama (Llama 3.2 3B)
+- **Risk Scoring** — CVSS-based severity grading (A–F)
+- **HTML & JSON Reports** — self-contained, shareable output
 
-```mermaid
-flowchart TD
-    A[Cible : IP ou domaine] --> B[Résolution DNS si domaine]
-    B --> C[Scan Nmap -sV]
-    C --> D{IP publique ?}
-    D -->|Oui| E[Lookup Shodan]
-    D -->|Non| F[Shodan ignoré]
-    E --> G[Fusion résultats JSON]
-    F --> G
-    G --> H[Analyse LLM local - Ollama]
-    H --> I[Rapport texte]
-```
+## Architecture
 
-## Preuves de fonctionnement
+src/recontool/
+├── cli.py # Click CLI entry point
+├── orchestrator.py # Pipeline coordinator
+├── scanners/
+│ ├── nmap_scan.py # Nmap port & service scanner
+│ ├── shodan_lookup.py # Shodan passive recon
+│ └── dns_enum.py # DNS enumeration
+├── analyzers/
+│ ├── cve_lookup.py # NVD API v2 CVE matching
+│ └── llm_analyzer.py # Ollama LLM analysis
+├── reporting/
+│ ├── html.py # HTML report generator
+│ └── json_report.py # JSON report generator
+└── utils/
+├── logging.py # Structured logging (structlog)
+└── scoring.py # Finding dataclass & risk scoring
 
-**Test sur scanme.nmap.org (cible publique autorisée par le projet Nmap) :**
-```
-[1/3] Scan Nmap sur scanme.nmap.org...
-[2/3] Lookup Shodan sur scanme.nmap.org (45.33.32.156)...
-[3/3] Analyse IA en cours...
 
-Port 22 (ssh) : accès distant, risque = mot de passe faible/clé exposée
-Port 80 (http) : serveur web, risque = injection de code si mal sécurisé
-Port 9929 (nping-echo) : service de test, pas de risque réel identifié
-```
+## Installation
 
-**Enrichissement Shodan obtenu :**
-```json
-{
-  "org": "Linode",
-  "ports": [80, 31337, 123, 22],
-  "vulns": ["CVE-2009-0796"]
-}
-```
-
-## Utilisation
 ```bash
-# Cible locale/privée (Shodan ignoré automatiquement)
-python3 src/main.py 127.0.0.1
-
-# Cible publique (active le lookup Shodan)
-python3 src/main.py scanme.nmap.org --public
+git clone https://github.com/bhz468/ai-recon-tool.git
+cd ai-recon-tool
+pip install -e ".[dev]"
 ```
 
-## Pistes d'amélioration
-- Ajouter d'autres outils de scan (Nikto pour le web, subfinder pour la découverte de sous-domaines)
-- Supporter le scan de plages d'IP entières (CIDR) avec parallélisation
-- Croiser automatiquement les versions de services détectées avec la base CVE/NVD plutôt que de compter uniquement sur le LLM
-- Générer un rapport PDF structuré plutôt qu'un simple .txt
-- Ajouter une interface web légère (Flask) pour lancer des scans sans ligne de commande
-- Comparer les résultats avec un modèle LLM plus gros (ex: via API) pour mesurer l'écart de qualité par rapport au modèle local 3B
+## Usage
 
-## ⚠️ Usage éthique
-Ne scanner que des machines que vous possédez ou pour lesquelles vous avez une autorisation explicite. `scanme.nmap.org` est un serveur mis à disposition par le projet Nmap pour les tests.
-
-## Limites connues
-- Le modèle local (3B paramètres) peut halluciner des noms d'outils ou mal interpréter certains statuts Nmap (ex: confondre "tcpwrapped" avec un vrai service, ou générer des recommandations génériques). L'outil sert à accélérer le triage initial, une validation humaine reste nécessaire.
-- Shodan ne couvre que les IP publiques déjà indexées par leurs robots.
-
-## Setup
 ```bash
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
+# Full scan
+recon scanme.nmap.org
+
+# Skip Shodan and LLM
+recon 192.168.1.1 --no-shodan --no-llm
+
+# JSON only, custom Nmap args
+recon 10.0.0.1 --nmap-args "-sS -T3 -p 1-1000" --json-only
+
+# Custom output directory
+recon target.com -o results/
+```
+
+## Reports
+
+Reports are saved to `report/` by default:
+- `report.json` — full structured data
+- `report.html` — styled, self-contained HTML report with risk grade
+
+## LLM Setup (Optional)
+
+The tool uses Ollama for local AI analysis. To enable:
+
+```bash
+# Install Ollama
+curl -fsSL https://ollama.com/install.sh | sh
+
+# Pull the model
 ollama pull llama3.2:3b
+
+# Start the server
+ollama serve
 ```
-Créer un fichier `.env` avec `SHODAN_API_KEY=votre_cle` (clé gratuite sur shodan.io).
+
+If Ollama is not running, the tool skips LLM analysis and continues.
+
+## Docker
+
+```bash
+docker build -t ai-recon-tool .
+docker run --rm ai-recon-tool scanme.nmap.org
+```
+
+## Development
+
+```bash
+# Install dev dependencies
+pip install -e ".[dev]"
+
+# Run tests
+pytest
+
+# Lint & format
+ruff check src/ tests/
+ruff format src/ tests/
+```
+
+## Tech Stack
+
+Python 3.10+ · Click · python-nmap · Shodan API · NVD API v2 · Ollama · structlog · httpx
+
+## License
+
+MIT
